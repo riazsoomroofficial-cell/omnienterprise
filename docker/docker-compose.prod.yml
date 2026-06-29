@@ -1,0 +1,71 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: omni-db-prod
+    environment:
+      POSTGRES_DB: omnienterprise
+      POSTGRES_USER: omniadmin
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-OmniProd2026!}
+    volumes:
+      - postgres-prod:/var/lib/postgresql/data
+      - ./backups:/backups
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U omniadmin"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: omni-redis-prod
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:-RedisProd2026!}
+    volumes:
+      - redis-prod:/data
+    restart: unless-stopped
+
+  server:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.server
+    container_name: omni-server-prod
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: omnienterprise
+      DB_USER: omniadmin
+      DB_PASSWORD: ${DB_PASSWORD:-OmniProd2026!}
+      REDIS_HOST: redis
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-RedisProd2026!}
+      JWT_SECRET: ${JWT_SECRET:-prod-jwt-secret-change-me!!}
+      BACKUP_DIR: /backups
+    volumes:
+      - ./backups:/backups
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:alpine
+    container_name: omni-nginx-prod
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./docker/nginx.conf:/etc/nginx/nginx.conf
+      - ./ssl:/etc/nginx/ssl
+    depends_on:
+      - server
+    restart: unless-stopped
+
+volumes:
+  postgres-prod:
+  redis-prod:

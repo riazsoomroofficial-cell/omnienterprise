@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: omni-config
+  namespace: omnienterprise
+data:
+  NODE_ENV: "production"
+  APP_NAME: "OmniEnterprise"
+  DB_HOST: "postgres-service"
+  DB_PORT: "5432"
+  DB_NAME: "omnienterprise"
+  REDIS_HOST: "redis-service"
+  REDIS_PORT: "6379"
+  BACKUP_DIR: "/backups"
+  BACKUP_RETENTION_DAYS: "30"

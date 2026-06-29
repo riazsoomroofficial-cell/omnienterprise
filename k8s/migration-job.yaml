@@ -1,0 +1,29 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: db-migration
+  namespace: omnienterprise
+spec:
+  ttlSecondsAfterFinished: 300
+  template:
+    spec:
+      containers:
+        - name: migration
+          image: registry.omnienterprise.com/omnienterprise-server:latest
+          command: ["node", "dist/src/migrations/run.js"]
+          envFrom:
+            - configMapRef:
+                name: omni-config
+          env:
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: omni-secrets
+                  key: DB_USER
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: omni-secrets
+                  key: DB_PASSWORD
+      restartPolicy: Never
+  backoffLimit: 3

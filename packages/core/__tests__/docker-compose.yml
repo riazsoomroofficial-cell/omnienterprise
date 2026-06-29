@@ -1,0 +1,41 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: omni-db
+    environment:
+      POSTGRES_DB: omnienterprise
+      POSTGRES_USER: omniadmin
+      POSTGRES_PASSWORD: OmniDev2026!Local
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U omniadmin"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  server:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.server
+    container_name: omni-server
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: omnienterprise
+      DB_USER: omniadmin
+      DB_PASSWORD: OmniDev2026!Local
+      JWT_SECRET: prod-secret-change-this-in-real-deployment!!
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
